@@ -1,3 +1,8 @@
+import * as Tone from 'tone'
+import { notifyAudioChange } from './audio-events.js'
+
+const transport = Tone.getTransport()
+
 /* ==========================================================================
    Looper — сад растёт слоями.
    Круг длиной 2/4/8 тактов. Кнопка ● на голосе записывает ровно один круг
@@ -10,9 +15,9 @@
    Слой: { voice, start, end, hits: [{ pos, index, notes, length }], part }
    ========================================================================== */
 
-const Looper = (() => {
-  const STEP = Tone.Transport.PPQ / 4 // шестнадцатая в тиках
-  const BEAT = Tone.Transport.PPQ // четверть
+export const Looper = (() => {
+  const STEP = transport.PPQ / 4 // шестнадцатая в тиках
+  const BEAT = transport.PPQ // четверть
   const BAR = BEAT * 4 // такт 4/4
   const EARLY = STEP / 2 // нота чуть раньше начала записи тоже считается
 
@@ -22,11 +27,12 @@ const Looper = (() => {
   let finishEvent = null
   let metronome = false
   let paused = false
+  let pieceOnGrid = false
   const layers = []
   let onPlay = () => {}
 
   const loopTicks = () => bars * BAR
-  const now = () => Tone.Transport.ticks
+  const now = () => transport.ticks
   const wrap = (tick) => (((tick - origin) % loopTicks()) + loopTicks()) % loopTicks()
   const snap = (ticks) => Math.round(ticks / STEP) * STEP
 
@@ -38,8 +44,8 @@ const Looper = (() => {
   }).toDestination()
   new Tone.Loop((time) => {
     if (origin === null) return
-    const tick = Tone.Transport.getTicksAtTime(time)
-    const counting = tick < origin
+    const tick = transport.getTicksAtTime(time)
+    const counting = tick < origin && recording !== null
     if (!counting && !metronome) return
     click.triggerAttackRelease(wrap(tick) % BAR === 0 ? 'C6' : 'G5', '32n', time)
   }, '4n').start(0)
@@ -50,7 +56,7 @@ const Looper = (() => {
       finish(Math.ceil(now() / STEP) * STEP)
       if (same) return
     }
-    if (Tone.Transport.state !== 'started') Tone.Transport.start()
+    if (transport.state !== 'started') transport.start()
     let start = now()
     if (origin === null) {
       // первый слой: такт отсчёта с ближайшей доли, затем запись
@@ -61,14 +67,15 @@ const Looper = (() => {
     const layer = { voice, start, end: start + loopTicks(), hits: [], part: null }
     recording = layer
     // конец круга закрывает именно этот слой, даже если таймер сработает поздно
-    finishEvent = Tone.Transport.scheduleOnce(() => {
+    finishEvent = transport.scheduleOnce(() => {
       if (recording === layer) finish(layer.end)
     }, `${layer.end}i`)
+    notifyAudioChange()
   }
 
   // Запись окончена — слой начинает звучать с этого же места круга
   function finish(at) {
-    if (finishEvent !== null) Tone.Transport.clear(finishEvent)
+    if (finishEvent !== null) transport.clear(finishEvent)
     finishEvent = null
     const layer = recording
     recording = null
@@ -84,13 +91,14 @@ const Looper = (() => {
     layer.part.mute = paused
     layer.part.start(`${at}i`, `${wrap(at)}i`)
     layers.push(layer)
+    notifyAudioChange()
   }
 
   // Нота от движка: попадает в слой, если её начало внутри окна записи.
   // Долгая нота может прийти уже после конца круга — её дописываем в готовый слой.
   function capture(voice, index, notes, time, duration) {
     if (origin === null) return
-    const tick = Tone.Transport.getTicksAtTime(time)
+    const tick = transport.getTicksAtTime(time)
     const target =
       recording?.voice === voice && tick >= recording.start - EARLY && tick < recording.end
         ? recording
@@ -104,11 +112,13 @@ const Looper = (() => {
     }
     target.hits.push(hit)
     target.part?.add(`${hit.pos}i`, hit)
+    if (target.part && target.hits.length === 1) notifyAudioChange()
   }
 
   function remove(layer) {
     layer.part?.dispose()
     layers.splice(layers.indexOf(layer), 1)
+    notifyAudioChange()
   }
 
   const voiceLayers = (voice) => layers.filter((l) => l.voice === voice && l.hits.length)
@@ -126,20 +136,39 @@ const Looper = (() => {
   }
 
   function cancel() {
-    if (finishEvent !== null) Tone.Transport.clear(finishEvent)
+    if (finishEvent !== null) transport.clear(finishEvent)
     finishEvent = null
     recording = null
+    notifyAudioChange()
   }
 
   function clearAll() {
     cancel()
     ;[...layers].forEach(remove)
-    origin = null
+    if (!pieceOnGrid) origin = null
+  }
+
+  function joinPieceGrid(stepCount) {
+    if (transport.state !== 'started') transport.start()
+    const ready = transport.getTicksAtTime(Tone.now() + 0.02)
+    origin ??= Math.ceil(ready / BEAT) * BEAT
+    const length = loopTicks()
+    const step = length / stepCount
+    const elapsed = Math.max(0, ready - origin)
+    const offset = Math.ceil(elapsed / step) * step
+    pieceOnGrid = true
+    return { start: origin + offset, length }
+  }
+
+  function leavePieceGrid() {
+    pieceOnGrid = false
+    if (!recording && !layers.length) origin = null
   }
 
   function setPaused(value) {
     paused = value
     layers.forEach((l) => (l.part.mute = value))
+    notifyAudioChange()
   }
 
   function status(voice) {
@@ -160,11 +189,18 @@ const Looper = (() => {
     undo,
     clearVoice,
     clearAll,
+    joinPieceGrid,
+    leavePieceGrid,
     status,
     setPaused,
-    setMetronome: (value) => (metronome = value),
+    setMetronome(value) {
+      metronome = value
+      notifyAudioChange()
+    },
     setBars: (value) => {
-      if (origin === null) bars = value
+      if (origin !== null) return
+      bars = value
+      notifyAudioChange()
     },
     listen: (fn) => (onPlay = fn),
     // положение в круге: доля 0…1 и номер доли; отрицательная доля — отсчёт
@@ -182,6 +218,12 @@ const Looper = (() => {
     },
     get paused() {
       return paused
+    },
+    get metronome() {
+      return metronome
+    },
+    get hasRecordingOrLayers() {
+      return recording !== null || layers.length > 0
     },
     get hasLayers() {
       return layers.some((l) => l.hits.length)

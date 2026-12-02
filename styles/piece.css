@@ -1,0 +1,186 @@
+.PieceWorkspace {
+  display: grid;
+  grid-template-rows: 27px minmax(0, 1fr);
+  gap: var(--space-1);
+  padding: 6px var(--space-4);
+  border: var(--border);
+  border-radius: var(--radius-l);
+  background: linear-gradient(114deg, rgba(255, 253, 255, 0.85), rgba(255, 248, 251, 0.72));
+  box-shadow: var(--surface-shadow);
+  min-width: 0;
+}
+
+.PieceWorkspace__Toolbar {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: 12px;
+}
+
+.PieceWorkspace__Toolbar .Segmented__Option {
+  height: 23px;
+  padding: 0 var(--space-3);
+  font-size: inherit;
+}
+
+.PieceWorkspace__Play,
+.PieceWorkspace__Reset,
+.PieceWorkspace__Toolbar .ToggleButton {
+  min-height: 24px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.PieceWorkspace__Play {
+  color: var(--paper);
+  background: var(--ink);
+  font-weight: 800;
+}
+
+.PieceWorkspace__Reset,
+.PieceWorkspace__Note select {
+  background: var(--paper);
+}
+
+.PieceWorkspace__Toolbar :disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.PieceWorkspace__Note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+.PieceWorkspace__Note select {
+  min-width: 95px;
+  min-height: 24px;
+  padding: 0 var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--ink) 39%, var(--paper));
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  font: inherit;
+}
+
+.PieceWorkspace__Score {
+  display: grid;
+  grid-template-rows: 23px minmax(0, 1fr);
+  gap: var(--space-1);
+}
+
+.PieceForm {
+  display: grid;
+  grid-template-columns: 82px repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.PieceForm .ToggleButton {
+  justify-content: center;
+  height: 100%;
+}
+
+.PieceForm__Section {
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--glass);
+  color: var(--ink-muted);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.PieceForm__Section[aria-pressed='true'] {
+  border-color: var(--lilac-700);
+  color: var(--ink);
+}
+
+.PieceForm__Section[aria-current='step'] {
+  border-color: var(--lilac-700);
+  background: var(--lilac-700);
+  color: var(--paper);
+}
+
+.PieceGrid {
+  display: grid;
+  grid-template-columns: 82px repeat(16, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 2px 3px;
+  align-items: stretch;
+}
+
+.PieceGrid__Track {
+  display: contents;
+}
+
+.PieceGrid__Track--drops { --track-color: var(--rose-700); }
+.PieceGrid__Track--wind { --track-color: var(--lilac-700); }
+.PieceGrid__Track--hearts { --track-color: var(--pink-700); }
+.PieceGrid__Track--stars { --track-color: var(--violet-700); }
+
+.PieceGrid__Track .Pill {
+  justify-content: center;
+  height: 100%;
+  color: var(--paper);
+  font-size: 11px;
+}
+
+.PieceGrid__Step {
+  border: 1px solid rgba(59, 43, 90, 0.07);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.59);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.PieceGrid__Step[data-phrase-start='true'] {
+  margin-inline-start: var(--space-1);
+}
+
+.PieceGrid__Step[data-note='true'] {
+  background: color-mix(in srgb, var(--track-color) 22%, var(--paper));
+}
+
+.PieceGrid__Step[aria-current='step'] {
+  border-color: var(--track-color);
+  background: color-mix(in srgb, var(--track-color) 16%, white);
+}
+
+.PieceGrid__Step[aria-current='step'][data-note='true'] {
+  border-color: var(--track-color);
+  background: var(--track-color);
+  color: var(--paper);
+}
+
+.PieceGrid__Step:is([aria-pressed='true'], :focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+@media (hover: hover) {
+  .PieceGrid__Step:hover {
+    border-color: var(--track-color);
+  }
+}
+
+.PieceWorkspace .Timeline {
+  grid-template-rows: minmax(0, 1fr);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.PieceWorkspace .Timeline__Lanes {
+  grid-auto-rows: minmax(0, 1fr);
+  height: 100%;
+}
+
+.PieceWorkspace .Timeline__Canvas {
+  height: 100%;
+  min-height: 0;
+}

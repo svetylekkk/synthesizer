@@ -8,14 +8,25 @@
 .VoicePanel {
   --accent: var(--ink);
   position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: 1fr 196px;
   gap: 10px;
   padding: var(--space-3);
   border: var(--border);
   border-radius: var(--radius-l);
+  box-shadow: var(--surface-shadow);
   overflow: hidden;
   min-height: 0;
+}
+.VoicePanel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--grain);
+  opacity: 0.28;
 }
 .VoicePanel .Knob {
   --accent: inherit;
@@ -29,21 +40,38 @@
   align-items: center;
   gap: var(--space-2);
 }
+.VoicePanel__Header > .Pill {
+  box-shadow: var(--inner-edge);
+  background: var(--glass);
+  font-weight: 800;
+}
 .VoicePanel--drops {
   --accent: var(--rose-700);
-  background: linear-gradient(160deg, var(--rose-100), var(--rose-300) 60%, var(--rose-500));
+  background:
+    radial-gradient(ellipse at 15% 5%, color-mix(in srgb, var(--cream) 63%, var(--lime)), transparent 57%),
+    radial-gradient(ellipse at 36% 100%, var(--lilac-100), transparent 47%),
+    linear-gradient(125deg, var(--rose-100), var(--rose-300) 68%, var(--rose-500));
 }
 .VoicePanel--wind {
   --accent: var(--lilac-700);
-  background: linear-gradient(160deg, var(--lilac-100), var(--lilac-300) 60%, var(--lilac-500));
+  background:
+    radial-gradient(ellipse at 76% 4%, var(--lilac-100), transparent 60%),
+    radial-gradient(ellipse at 19% 100%, var(--sky-300), transparent 48%),
+    linear-gradient(135deg, var(--lilac-300), var(--lilac-500));
 }
 .VoicePanel--hearts {
   --accent: var(--pink-700);
-  background: linear-gradient(160deg, var(--sky-100), var(--sky-300) 60%, var(--sky-500));
+  background:
+    radial-gradient(ellipse at 4% 95%, var(--peach), transparent 50%),
+    radial-gradient(ellipse at 36% 16%, var(--rose-100), transparent 49%),
+    linear-gradient(140deg, var(--sky-100), var(--sky-300) 69%, var(--sky-500));
 }
 .VoicePanel--stars {
   --accent: var(--violet-700);
-  background: linear-gradient(160deg, var(--paper), var(--sky-100) 55%, var(--lilac-300));
+  background:
+    radial-gradient(ellipse at 6% 15%, color-mix(in srgb, var(--cream) 63%, var(--lime)), transparent 50%),
+    radial-gradient(ellipse at 67% 81%, var(--rose-100), transparent 48%),
+    linear-gradient(145deg, var(--lilac-100), var(--lilac-300));
 }
 .VoicePanel.is-muted .Garden {
   filter: grayscale(0.8);
@@ -68,13 +96,13 @@
 .Garden__Stem {
   fill: none;
   stroke: url(#gradStem);
-  stroke-width: 20;
+  stroke-width: 13;
   stroke-linecap: round;
 }
 .Garden__Breeze {
   fill: none;
   stroke: var(--lime);
-  stroke-width: 5;
+  stroke-width: 4;
   stroke-linecap: round;
   stroke-dasharray: 14 12;
   opacity: 0.85;
@@ -85,7 +113,7 @@
 .Garden__Orbit {
   fill: none;
   stroke: rgba(255, 255, 255, 0.75);
-  stroke-width: 12;
+  stroke-width: 8;
 }
 @keyframes breeze {
   to {
@@ -106,6 +134,7 @@
   height: 100%;
   overflow: visible;
   rotate: var(--turn);
+  filter: drop-shadow(0 3px 4px rgba(54, 38, 92, 0.11));
   transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 .Pad__Label {
@@ -119,6 +148,7 @@
   padding: 2px 3px 2px 8px;
   border-radius: var(--radius-pill);
   background: var(--paper);
+  box-shadow: 0 1px 4px rgba(54, 38, 92, 0.12);
   font-size: 11px;
   white-space: nowrap;
   pointer-events: none;
@@ -129,7 +159,8 @@
   min-width: 16px;
   height: 16px;
   border-radius: 5px;
-  background: var(--lilac-100);
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper));
+  color: var(--ink);
   font: inherit;
   font-size: 10px;
 }
@@ -150,6 +181,10 @@
 }
 .Pad.is-echo > svg {
   transform: scale(1.12);
+}
+.Pad:is(.is-active, .is-echo) .Pad__Key {
+  background: var(--accent);
+  color: var(--paper);
 }
 .Flower.is-active > svg {
   transform: scale(1.2) rotate(24deg);
@@ -304,6 +339,7 @@
   padding: 0 var(--space-1) 0 var(--space-3);
   border-radius: var(--radius-pill);
   background: var(--glass);
+  box-shadow: var(--inner-edge), var(--surface-shadow);
   font-size: 13px;
 }
 .LoopStrip__Name {
@@ -331,7 +367,7 @@
 .LoopStrip__Beat {
   height: 8px;
   border-radius: 2px;
-  background: var(--paper);
+  background: color-mix(in srgb, var(--ink) 13%, var(--paper));
 }
 .LoopStrip__Beat.is-bar {
   height: 14px;
@@ -357,14 +393,25 @@
 
 /* ---------- Sun — солнце на орбите суток ---------- */
 .Sun {
+  position: relative;
   width: 220px;
   height: 220px;
   border: var(--border);
   border-radius: 50%;
   overflow: hidden;
+  box-shadow: var(--surface-shadow);
   cursor: grab;
   touch-action: none;
   outline: none;
+}
+.Sun::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--grain);
+  opacity: 0.16;
 }
 .Sun:active {
   cursor: grabbing;
@@ -386,12 +433,15 @@
   border: var(--border);
   border-radius: var(--radius-m);
   background: var(--glass);
+  box-shadow: var(--surface-shadow);
   min-height: 0;
 }
 .DayStrip .Pill,
 .MasterStrip .Pill {
   height: 28px;
   justify-self: start;
+  padding-inline: var(--space-2);
+  background: transparent;
 }
 .DayStrip__Buttons {
   display: grid;

@@ -4,27 +4,32 @@
    ========================================================================== */
 
 :root {
-  --rose-100: #ffe6ee;
-  --rose-300: #ff9db6;
-  --rose-500: #f25a7e;
-  --rose-700: #e2295a;
+  --rose-100: #ffeaf3;
+  --rose-300: #ffc0d9;
+  --rose-500: #f5a1c6;
+  --rose-700: #b72a62;
 
-  --lilac-100: #eef0ff;
-  --lilac-300: #b9c4fb;
-  --lilac-500: #8697f0;
-  --lilac-700: #5f72e4;
+  --lilac-100: #f5efff;
+  --lilac-300: #d7cefb;
+  --lilac-500: #aea5f4;
+  --lilac-700: #4357b2;
 
-  --sky-100: #e3efff;
-  --sky-300: #b8d3ff;
-  --sky-500: #8fb3fb;
+  --sky-100: #e9f0ff;
+  --sky-300: #dbe5fc;
+  --sky-500: #b6cdf7;
 
-  --pink-700: #e255a6;
-  --violet-700: #7a5be0;
+  --pink-700: #a9367e;
+  --violet-700: #6148a9;
 
-  --lime: #e4f56f;
-  --ink: #2a2560;
-  --paper: #ffffff;
-  --glass: rgba(255, 255, 255, 0.55);
+  --lime: #eef9b7;
+  --cream: #fff4d2;
+  --peach: #ffdece;
+  --ink: #292446;
+  --ink-muted: #5d526f;
+  --paper: #fffdfd;
+  --glass: rgba(255, 253, 255, 0.72);
+  --surface-shadow: 0 2px 5px rgba(52, 43, 84, 0.06), 0 9px 25px rgba(52, 43, 84, 0.08);
+  --inner-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.53);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -35,11 +40,12 @@
 
   --radius-s: 12px;
   --radius-m: 20px;
-  --radius-l: 36px;
+  --radius-l: 30px;
   --radius-pill: 999px;
 
-  --border: 4px solid var(--paper);
+  --border: 2px solid rgba(255, 255, 255, 0.87);
   --font: 'Manrope', system-ui, sans-serif;
 
-  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.45'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  /* Прозрачные сиреневые крупинки дают фактуру и на светлых участках. */
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='144' height='144'><filter id='n' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.71' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45 0 0 0 0 .29 0 0 0 0 .68 2.8 0 0 0 -1.32'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }

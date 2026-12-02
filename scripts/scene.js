@@ -1,3 +1,5 @@
+import { el, cls, Pill, Knob, Meter, EffectModule, EffectChain, ChannelStrip, format } from './components.js'
+
 /* ==========================================================================
    Сцена сада — крупные элементы инструмента, собранные из UI-кита.
    Пэды голосов: Flower (капли), Cloud (ветер), Heart (сердце), Star (звёзды).
@@ -148,24 +150,21 @@ const StarsGarden = (pads) =>
 
 /* ---------- Голос целиком ---------- */
 
-/* VoicePanel: сад + цепочка эффектов + кнопки слоёв лупера.
+/* Цепочка эффектов голоса в порядке прохождения сигнала.
    chain — описание звеньев:
    [{ effect, name, knobs: [{ prop, name, min, max, scale, format, commit }] }] */
-function VoicePanel({ voice, tag, garden, chain, layers }) {
-  const { effects, channel } = Engine.voices[voice]
-  const node = el('section', cls('VoicePanel', voice))
-  node.dataset.param = voice
-
+function createVoiceEffects({ voice, chain, parameter }) {
   const modules = chain.map(({ effect, name, knobs }, i) =>
     EffectModule({
       param: `${voice}.${effect}`,
       index: i + 1,
       name,
       controls: knobs.map(({ prop, commit, ...knob }) => {
-        const param = bindParam(effects[effect], prop)
+        const path = `${voice}.${effect}.${prop}`
+        const param = parameter(path)
         return Knob({
           ...knob,
-          param: `${voice}.${effect}.${prop}`,
+          param: path,
           value: param.get(),
           [commit ? 'onCommit' : 'onChange']: param.set
         })
@@ -176,113 +175,17 @@ function VoicePanel({ voice, tag, garden, chain, layers }) {
     ChannelStrip({
       param: `${voice}.channel`,
       index: chain.length + 1,
-      channel,
-      onMute: (muted) => node.classList.toggle('is-muted', muted)
+      parameter
     })
   )
 
-  const header = el('header', 'VoicePanel__Header')
-  header.append(Pill({ text: tag }), layers)
-  node.append(header, garden, EffectChain({ param: `${voice}.chain`, modules }))
-  return node
-}
-
-/* ---------- Лупер ---------- */
-
-/* LayerControls — слои голоса: ● записать круг, ↶ отменить слой, ✕ стереть.
-   На кнопке записи — число слоёв, во время записи она заполняется по кругу. */
-function LayerControls({ voice, onRecord, onUndo, onClear }) {
-  const node = el('div', 'LayerControls')
-  node.dataset.param = `${voice}.layers`
-  const record = el(
-    'button',
-    'LayerControls__Record',
-    `<span class="LayerControls__Dot"></span><span class="LayerControls__Count"></span>`
-  )
-  record.type = 'button'
-  record.title = 'Записать круг этого голоса (Shift + клавиша голоса)'
-  record.onclick = onRecord
-  const iconButton = (icon, title, onClick) => {
-    const b = el('button', 'LayerControls__Button', icon)
-    b.type = 'button'
-    b.title = title
-    b.onclick = onClick
-    return b
-  }
-  const undo = iconButton(
-    '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3 2 6l3 3"/><path d="M2 6h7a4 4 0 0 1 0 8H7"/></svg>',
-    'Отменить последний слой',
-    onUndo
-  )
-  const clear = iconButton('✕', 'Стереть все слои голоса', onClear)
-  node.append(record, undo, clear)
-  const count = record.querySelector('.LayerControls__Count')
-
-  function update({ state, layers, progress }) {
-    record.dataset.state = state
-    record.style.setProperty('--progress', progress)
-    count.textContent = layers || ''
-    undo.disabled = !layers && state === 'idle'
-    clear.disabled = undo.disabled
-  }
-  return { root: node, update }
-}
-
-/* LoopStrip — круг целиком: длина, метроном, доли круга, пауза, стереть */
-function LoopStrip({ onBars, onMetronome, onPause, onClear }) {
-  const node = el('div', 'LoopStrip')
-  node.dataset.param = 'looper'
-  const bars = Segmented({
-    title: 'Длина круга в тактах',
-    param: 'looper.bars',
-    options: [2, 4, 8].map((n) => ({ value: n, label: n })),
-    value: 4,
-    onChange: onBars
-  })
-  const beats = el('div', 'LoopStrip__Beats')
-  const pause = el('button', 'LoopStrip__Button', '❚❚')
-  pause.type = 'button'
-  pause.title = 'Пауза лупов'
-  pause.onclick = onPause
-  const clear = el('button', 'LoopStrip__Button', '✕')
-  clear.type = 'button'
-  clear.title = 'Стереть все слои'
-  clear.onclick = onClear
-  node.append(
-    el('span', 'LoopStrip__Name', 'круг'),
-    bars.root,
-    ToggleButton({ param: 'looper.metronome', name: '♩', onChange: onMetronome }),
-    beats,
-    pause,
-    clear
-  )
-
-  let cells = []
-  function update(looper) {
-    bars.setDisabled(looper.locked)
-    pause.textContent = looper.paused ? '▶' : '❚❚'
-    pause.disabled = clear.disabled = !looper.locked
-    const position = looper.position()
-    const total = looper.bars * 4
-    if (cells.length !== total) {
-      beats.replaceChildren(...Array.from({ length: total }, () => el('span', 'LoopStrip__Beat')))
-      cells = [...beats.children]
-    }
-    cells.forEach((cell, i) => {
-      const counting = position && position.beat < 0
-      cell.classList.toggle('is-current', !!position && !counting && ((position.beat % total) + total) % total === i)
-      // отсчёт: загораются последние доли перед началом круга
-      cell.classList.toggle('is-counting', !!counting && i >= 4 + position.beat && i < 4)
-      cell.classList.toggle('is-bar', i % 4 === 0)
-    })
-  }
-  return { root: node, update }
+  return EffectChain({ param: `${voice}.chain`, modules })
 }
 
 /* ---------- Время суток ---------- */
 
 // Цвет неба для фазы суток 0…1 (рассвет → полдень → закат → ночь)
-const SKY = ['#ffb3c6', '#ffe6ee', '#f25a7e', '#6b6fd8']
+const SKY = ['#f9b4d2', '#fff0bd', '#ee94bf', '#8576d1']
 
 function skyColor(phase) {
   const p = (((phase % 1) + 1) % 1) * SKY.length
@@ -295,7 +198,7 @@ function skyColor(phase) {
 
 /* Sun — солнце на орбите суток. Тянешь его по кругу (или стрелками) —
    и весь сад переходит от рассвета к ночи. Внутри — волна мастер-шины. */
-function Sun({ waveform, onChange }) {
+function Sun({ readWaveform, onChange }) {
   const SIZE = 220
   const ORBIT = 92
   const root = el('div', 'Sun', `<canvas class="Sun__Canvas"></canvas>`)
@@ -337,18 +240,23 @@ function Sun({ waveform, onChange }) {
     ctx.lineCap = ctx.lineJoin = 'round'
 
     // небо текущего часа
-    const sky = ctx.createRadialGradient(c * 0.7, c * 0.6, 10, c, c, c)
-    sky.addColorStop(0, '#fff')
-    sky.addColorStop(0.35, skyColor(phase))
-    sky.addColorStop(1, skyColor(phase + 0.12))
+    const sky = ctx.createRadialGradient(c * 0.75, c * 0.64, 3, c, c, c * 1.08)
+    sky.addColorStop(0, '#fcfad2')
+    sky.addColorStop(0.43, skyColor(phase))
+    sky.addColorStop(1, skyColor(phase + 0.14))
     ctx.fillStyle = sky
     ctx.beginPath()
     ctx.arc(c, c, c, 0, Math.PI * 2)
     ctx.fill()
+    const haze = ctx.createRadialGradient(c * 1.7, c * 1.4, 0, c * 1.7, c * 1.4, c * 1.1)
+    haze.addColorStop(0, 'rgba(128, 104, 207, 0.21)')
+    haze.addColorStop(1, 'rgba(128, 104, 207, 0)')
+    ctx.fillStyle = haze
+    ctx.fill()
 
     // орбита с четырьмя отметками времени суток
-    ctx.strokeStyle = 'rgba(255,255,255,.55)'
-    ctx.lineWidth = 4
+    ctx.strokeStyle = 'rgba(255,253,245,.72)'
+    ctx.lineWidth = 2.5
     ctx.beginPath()
     ctx.arc(c, c, ORBIT, 0, Math.PI * 2)
     ctx.stroke()
@@ -361,7 +269,7 @@ function Sun({ waveform, onChange }) {
     }
 
     // волна мастер-шины
-    const data = waveform.getValue()
+    const data = readWaveform()
     ctx.lineWidth = 3
     ctx.strokeStyle = '#fff'
     ctx.beginPath()
@@ -390,36 +298,16 @@ function Sun({ waveform, onChange }) {
   return { root, draw }
 }
 
-/* DayStrip — быстрый переход к часу суток: солнце плавно доезжает туда */
-function DayStrip({ phases, onSelect }) {
-  const node = el('section', 'DayStrip')
-  node.dataset.param = 'day'
-  const buttons = phases.map((phase, i) => {
-    const button = el('button', 'DayStrip__Button', phase.name)
-    button.type = 'button'
-    button.style.setProperty('--sky', skyColor(i / phases.length))
-    button.onclick = () => onSelect(i / phases.length)
-    return button
-  })
-  const list = el('div', 'DayStrip__Buttons')
-  list.append(...buttons)
-  node.append(Pill({ text: 'время суток', modifier: 'light' }), list)
-
-  function update(index) {
-    buttons.forEach((b, i) => b.setAttribute('aria-pressed', i === index))
-  }
-  return { root: node, update }
-}
-
 /* ---------- Мастер, транспорт, лента ---------- */
 
-function MasterStrip({ master, meters }) {
+function MasterStrip({ parameter, readMeter }) {
   const node = el('section', 'MasterStrip')
   node.dataset.param = 'master'
+  const volume = parameter('master.volume')
   const levels = el('div', 'MasterStrip__Meters')
   levels.append(
-    Meter({ param: 'master.meter.left', name: 'L', meter: meters.left }),
-    Meter({ param: 'master.meter.right', name: 'R', meter: meters.right })
+    Meter({ param: 'master.meter.left', name: 'L', readLevel: () => readMeter('left') }),
+    Meter({ param: 'master.meter.right', name: 'R', readLevel: () => readMeter('right') })
   )
   node.append(
     Pill({ text: 'master', modifier: 'light' }),
@@ -428,41 +316,13 @@ function MasterStrip({ master, meters }) {
       name: 'громк.',
       min: -30,
       max: 0,
-      value: master.volume.value,
+      value: volume.get(),
       format: format.db,
-      onChange: (v) => (master.volume.value = v)
+      onChange: volume.set
     }),
     levels
   )
   return node
-}
-
-function Transport({ onRecord, onPlay, onStop, onDownload, onClear }) {
-  const buttons = {
-    record: Button({ name: 'запись', icon: '●', modifier: 'record', onClick: onRecord }),
-    play: Button({ name: 'слушать', icon: '▶', onClick: onPlay }),
-    stop: Button({ name: 'стоп', icon: '■', onClick: onStop }),
-    download: Button({ name: 'аудио', icon: '↓', onClick: onDownload }),
-    clear: Button({ name: 'заново', icon: '↺', onClick: onClear })
-  }
-  const time = el('span', 'Transport__Time', format.time(0))
-  const root = el('nav', 'Transport')
-  root.setAttribute('aria-label', 'Запись и воспроизведение')
-  root.append(buttons.record, buttons.play, buttons.stop, time, buttons.download, buttons.clear)
-  buttons.record.title = 'Записать всю пьесу (R)'
-  buttons.play.title = 'Слушать запись (Space)'
-
-  function update(take) {
-    const { state } = take
-    buttons.record.classList.toggle('is-active', state === 'recording')
-    buttons.play.classList.toggle('is-active', state === 'playing')
-    buttons.play.disabled = !take.hasNotes() || state === 'recording'
-    buttons.stop.disabled = state === 'idle'
-    buttons.download.disabled = !take.hasAudio()
-    buttons.clear.disabled = !take.hasNotes() || state !== 'idle'
-    time.textContent = format.time(state === 'playing' ? take.position() : take.length())
-  }
-  return { root, update }
 }
 
 // Лента произведения: каждая нота — отрезок, у каждого голоса своя дорожка,
@@ -485,7 +345,6 @@ function Timeline({ take, lanes }) {
     `<div class="Timeline__Lanes"></div><canvas class="Timeline__Canvas"></canvas>`
   )
   const names = root.querySelector('.Timeline__Lanes')
-  names.style.gridTemplateRows = lanes.map((l) => l.height + 'px').join(' ')
   names.append(...lanes.map((l) => Pill({ text: l.name, modifier: l.voice })))
 
   const canvas = root.querySelector('canvas')
@@ -542,3 +401,5 @@ function Timeline({ take, lanes }) {
   }
   return { root, draw }
 }
+
+export { DropsGarden, WindGarden, HeartsGarden, StarsGarden, createVoiceEffects, skyColor, Sun, MasterStrip, Timeline }
