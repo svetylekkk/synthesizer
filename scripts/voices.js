@@ -1,3 +1,6 @@
+import { format } from './components.js'
+import { DropsGarden, WindGarden, HeartsGarden, StarsGarden } from './scene.js'
+
 /* ==========================================================================
    Описание панелей голосов: подпись, сад и какие ручки вынесены у каждого
    эффекта цепочки. prop — имя параметра в Tone.js; commit — применять
@@ -6,7 +9,7 @@
 
 const pct = { min: 0, max: 1, format: format.pct }
 
-const VOICE_PANELS = [
+export const VOICE_PANELS = [
   {
     voice: 'drops',
     tag: 'A · капли',

@@ -1,3 +1,6 @@
+import { notifyAudioChange } from './audio-events.js'
+import { Engine } from './engine.js'
+
 /* ==========================================================================
    Take — запись сыгранного произведения.
    События: { time, voice, index, type: 'on' | 'off' } — живая игра,
@@ -8,7 +11,7 @@
    поэтому крутилки эффектов влияют и на повтор.
    ========================================================================== */
 
-const Take = (() => {
+export const Take = (() => {
   let state = 'idle' // 'idle' | 'recording' | 'playing'
   let events = []
   let duration = 0
@@ -25,23 +28,28 @@ const Take = (() => {
     startedAt = performance.now()
     Engine.recorder.start()
     state = 'recording'
+    notifyAudioChange()
   }
 
   // delay — через сколько секунд событие прозвучит (ноты лупов планируются заранее)
   function log(voice, index, type, extra, delay = 0) {
-    if (state === 'recording') events.push({ time: clock() + delay, voice, index, type, ...extra })
+    if (state !== 'recording') return
+    events.push({ time: clock() + delay, voice, index, type, ...extra })
+    if (events.length === 1) notifyAudioChange()
   }
 
   function play({ onEvent, onEnd }) {
     if (!events.length || state !== 'idle') return
     startedAt = performance.now()
     state = 'playing'
+    notifyAudioChange()
     timers = events.map((e) => setTimeout(() => onEvent(e), e.time * 1000))
     timers.push(
       setTimeout(() => {
         timers = []
         state = 'idle'
         onEnd()
+        notifyAudioChange()
       }, duration * 1000 + 50)
     )
   }
@@ -50,11 +58,14 @@ const Take = (() => {
     if (state === 'recording') {
       duration = clock()
       state = 'idle'
+      notifyAudioChange()
       audio = await Engine.recorder.stop()
+      notifyAudioChange()
     } else if (state === 'playing') {
       timers.forEach(clearTimeout)
       timers = []
       state = 'idle'
+      notifyAudioChange()
     }
   }
 
@@ -62,6 +73,7 @@ const Take = (() => {
     events = []
     duration = 0
     audio = null
+    notifyAudioChange()
   }
 
   // Пары on/off и ноты лупов → отрезки для ленты; незакрытые тянутся до конца

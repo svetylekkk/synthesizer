@@ -22,17 +22,6 @@ function Pill({ text, modifier }) {
   return el('span', cls('Pill', modifier), text)
 }
 
-function Button({ name, icon, modifier, onClick }) {
-  const node = el(
-    'button',
-    cls('Button', modifier),
-    `<span class="Button__Icon" aria-hidden="true">${icon}</span><span class="Button__Name">${name}</span>`
-  )
-  node.type = 'button'
-  node.onclick = onClick
-  return node
-}
-
 function ToggleButton({ param, name, value = false, onChange }) {
   const node = el('button', 'ToggleButton', name)
   node.type = 'button'
@@ -126,20 +115,20 @@ function Knob({ param, name, min, max, value, scale = 'linear', format, onChange
    циклом анимации через updateMeters(). */
 const meterRegistry = []
 
-function Meter({ param, name, meter }) {
+function Meter({ param, name, readLevel }) {
   const node = el(
     'div',
     'Meter',
     `<div class="Meter__Track"><div class="Meter__Fill"></div></div><span class="Meter__Name">${name}</span>`
   )
   node.dataset.param = param
-  meterRegistry.push({ meter, fill: node.querySelector('.Meter__Fill') })
+  meterRegistry.push({ readLevel, fill: node.querySelector('.Meter__Fill') })
   return node
 }
 
 function updateMeters() {
-  meterRegistry.forEach(({ meter, fill }) => {
-    const db = meter.getValue()
+  meterRegistry.forEach(({ readLevel, fill }) => {
+    const db = readLevel()
     const level = clamp(((Number.isFinite(db) ? db : -60) + 60) / 60, 0, 1)
     fill.style.transform = `scaleY(${level})`
   })
@@ -162,55 +151,6 @@ function EffectModule({ param, index, name, controls, aside }) {
   return node
 }
 
-/* Segmented — выбор одного из нескольких значений */
-function Segmented({ param, title, options, value, onChange }) {
-  const node = el('div', 'Segmented')
-  node.dataset.param = param
-  if (title) node.title = title
-  const buttons = options.map((option) => {
-    const button = el('button', 'Segmented__Option', option.label)
-    button.type = 'button'
-    button.onclick = () => {
-      value = option.value
-      render()
-      onChange(value)
-    }
-    return button
-  })
-  const render = () =>
-    buttons.forEach((b, i) => b.setAttribute('aria-pressed', options[i].value === value))
-  node.append(...buttons)
-  render()
-  return {
-    root: node,
-    setDisabled: (disabled) => buttons.forEach((b) => (b.disabled = disabled))
-  }
-}
-
-/* Stepper — число со стрелками −/+ (темп) */
-function Stepper({ param, name, value, min, max, step = 1, onChange }) {
-  const node = el(
-    'div',
-    'Stepper',
-    `<span class="Stepper__Name">${name}</span>
-    <button class="Stepper__Button" type="button" aria-label="меньше">−</button>
-    <span class="Stepper__Value"></span>
-    <button class="Stepper__Button" type="button" aria-label="больше">+</button>`
-  )
-  node.dataset.param = param
-  const [down, up] = node.querySelectorAll('button')
-  const label = node.querySelector('.Stepper__Value')
-  const set = (v) => {
-    value = clamp(v, min, max)
-    label.textContent = value
-    onChange(value)
-  }
-  down.onclick = () => set(value - step)
-  up.onclick = () => set(value + step)
-  set(value)
-  return node
-}
-
 /* EffectChain — звенья по порядку прохождения сигнала (сверху вниз) */
 function EffectChain({ param, modules }) {
   const node = el('div', 'EffectChain')
@@ -220,7 +160,10 @@ function EffectChain({ param, modules }) {
 }
 
 /* ChannelStrip — последнее звено голоса: громкость, панорама, mute */
-function ChannelStrip({ param, index, channel, onMute }) {
+function ChannelStrip({ param, index, parameter }) {
+  const mute = parameter(`${param}.mute`)
+  const volume = parameter(`${param}.volume`)
+  const pan = parameter(`${param}.pan`)
   return EffectModule({
     param,
     index,
@@ -228,10 +171,8 @@ function ChannelStrip({ param, index, channel, onMute }) {
     aside: ToggleButton({
       param: `${param}.mute`,
       name: 'M',
-      onChange: (muted) => {
-        channel.mute = muted
-        onMute(muted)
-      }
+      value: mute.get(),
+      onChange: mute.set
     }),
     controls: [
       Knob({
@@ -239,18 +180,18 @@ function ChannelStrip({ param, index, channel, onMute }) {
         name: 'громк.',
         min: -30,
         max: 0,
-        value: channel.volume.value,
+        value: volume.get(),
         format: format.db,
-        onChange: (v) => (channel.volume.value = v)
+        onChange: volume.set
       }),
       Knob({
         param: `${param}.pan`,
         name: 'пан',
         min: -1,
         max: 1,
-        value: channel.pan.value,
+        value: pan.get(),
         format: format.pan,
-        onChange: (v) => (channel.pan.value = v)
+        onChange: pan.set
       })
     ]
   })
@@ -268,16 +209,6 @@ const format = {
   time: (s) => {
     const m = Math.floor(s / 60)
     return `${String(m).padStart(2, '0')}:${(s - m * 60).toFixed(1).padStart(4, '0')}`
-  }
-}
-
-/* bindParam — единый доступ к параметру эффекта: у Tone.Signal/Param
-   значение лежит в .value, у обычных свойств (decay, depth) — напрямую */
-function bindParam(target, prop) {
-  const isSignal = target[prop] instanceof Tone.Param || target[prop] instanceof Tone.Signal
-  return {
-    get: () => (isSignal ? target[prop].value : target[prop]),
-    set: (v) => (isSignal ? (target[prop].value = v) : (target[prop] = v))
   }
 }
 
@@ -311,3 +242,5 @@ function bindPadInput(root, { onDown, onUp }) {
   root.addEventListener('pointerup', end)
   root.addEventListener('pointercancel', end)
 }
+
+export { el, cls, clamp, Pill, Knob, Meter, updateMeters, EffectModule, EffectChain, ChannelStrip, format, bindPadInput }

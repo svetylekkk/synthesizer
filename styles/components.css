@@ -92,7 +92,8 @@
   outline: none;
 }
 .Knob__Dial:focus-visible {
-  box-shadow: 0 0 0 2px var(--paper);
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
 }
 .Knob__Track,
 .Knob__Arc {
@@ -101,7 +102,7 @@
   stroke-linecap: round;
 }
 .Knob__Track {
-  stroke: rgba(255, 255, 255, 0.7);
+  stroke: color-mix(in srgb, var(--accent) 18%, var(--paper));
 }
 .Knob__Arc {
   stroke: var(--accent);
@@ -115,7 +116,7 @@
 .Knob__Name,
 .Knob__Value {
   margin-top: 1px;
-  font-size: 10px;
+  font-size: 10.5px;
   line-height: 12px;
   white-space: nowrap;
 }
@@ -175,6 +176,7 @@
   padding: 0 var(--space-2) 0 6px;
   border-radius: var(--radius-s);
   background: var(--glass);
+  box-shadow: var(--inner-edge);
 }
 /* связка: сигнал идёт сверху вниз */
 .EffectModule + .EffectModule::before {
@@ -182,9 +184,9 @@
   position: absolute;
   left: 15px;
   top: -6px;
-  width: 3px;
+  width: 2px;
   height: 6px;
-  background: var(--paper);
+  background: color-mix(in srgb, var(--accent) 28%, var(--paper));
 }
 .EffectModule__Header {
   display: grid;
@@ -203,16 +205,18 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--paper);
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper));
   font-size: 11px;
 }
 .EffectModule__Name {
   font-size: 11px;
+  font-weight: 800;
   white-space: nowrap;
 }
 .EffectModule__Controls {
   display: grid;
-  grid-template-columns: 48px 48px;
+  grid-template-columns: 44px 44px;
+  column-gap: 8px;
 }
 
 /* ---------- Segmented ---------- */
@@ -249,6 +253,7 @@
   padding: 0 var(--space-1) 0 var(--space-4);
   border-radius: var(--radius-pill);
   background: var(--glass);
+  box-shadow: var(--inner-edge), var(--surface-shadow);
   font-size: 13px;
 }
 .Stepper__Name {
@@ -277,6 +282,7 @@
   border-radius: var(--radius-pill);
   background: var(--glass);
   border: var(--border);
+  box-shadow: var(--surface-shadow);
 }
 .Transport__Time {
   min-width: 84px;
